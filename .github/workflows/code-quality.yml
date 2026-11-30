@@ -1,0 +1,38 @@
+name: Code Quality & Dependency Audit
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: "0 6 * * 1"
+
+jobs:
+  audit-and-lint:
+    name: Security & Config Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate JSON configuration files
+        run: |
+          node -e '
+            const fs = require("fs");
+            for (const f of ["package.json", "frontend/package.json"]) {
+              JSON.parse(fs.readFileSync(f, "utf8"));
+              console.log("Valid JSON:", f);
+            }
+          '
+
+      - name: Audit production dependencies (advisory)
+        run: |
+          npm audit --omit=dev --audit-level=high || true
+          cd frontend && npm audit --omit=dev --audit-level=high || true
